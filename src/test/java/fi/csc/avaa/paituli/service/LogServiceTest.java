@@ -1,0 +1,46 @@
+package fi.csc.avaa.paituli.service;
+
+import fi.csc.avaa.paituli.entity.LogEvent;
+import fi.csc.avaa.paituli.model.DownloadRequest;
+import io.quarkus.test.junit.QuarkusTest;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import java.util.Arrays;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@QuarkusTest
+@Tag("integration")
+public class LogServiceTest {
+
+    @Inject
+    LogService service;
+
+    @BeforeEach
+    @Transactional
+    public void deleteAll() {
+        LogEvent.deleteAll();
+    }
+
+    @Test
+    public void logEventShouldBePersisted() {
+        final List<String> filenames = Arrays.asList("test1.zip", "test2.zip");
+        final String data_id = "il_sade_1km_1991_tiff_euref";
+        final DownloadRequest request = new DownloadRequest();
+        request.filenames = filenames;
+        request.data_id = data_id;
+        service.log(request);
+
+        List<LogEvent> events = LogEvent.listAll();
+        assertThat(events).hasSize(1);
+        LogEvent event = events.get(0);
+        assertThat(event.timestamp).isNotNull();
+        assertThat(event.dataset).isEqualTo(data_id);
+        assertThat(event.numberOfFiles).isEqualTo(filenames.size() - 1);
+    }
+}
